@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Planner Sprint & Gantt Avançado</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+</head>
+
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+  <div class="max-w-7xl mx-auto p-4">
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-4 shadow-sm">
+      <div class="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
+        <div>
+          <h1 class="text-2xl font-bold">🚀 Sprint Planner Sequencial</h1>
+          <p class="text-sm text-slate-500 mt-1">Evite sobrecarga e tarefas paralelas para a mesma pessoa</p>
+        </div>
+
+        <div class="flex gap-3 flex-wrap">
+          <div class="bg-white border border-slate-200 rounded-xl px-4 py-2 shadow-xs">
+            <div class="text-[11px] text-slate-400 uppercase font-bold tracking-wider">Duração Sprint</div>
+            <div class="font-bold text-lg flex items-center gap-1">
+              <input id="sprintDuration" type="number" value="14" min="1" class="w-12 text-center bg-slate-50 rounded-md border border-slate-200 outline-none focus:border-blue-500" />
+              <span class="text-slate-500 text-sm">dias</span>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 text-white rounded-xl px-4 py-2 min-w-[120px] shadow-xs">
+            <div class="text-[11px] text-slate-400 uppercase font-bold tracking-wider">Total Tarefas</div>
+            <div id="totalTasks" class="font-bold text-xl">0</div>
+          </div>
+
+          <div id="statusAlocacaoBox" class="bg-emerald-600 text-white rounded-xl px-4 py-2 min-w-[140px] shadow-xs transition-colors">
+            <div class="text-[11px] text-emerald-100 uppercase font-bold tracking-wider">Status Limite</div>
+            <div id="sprintStatusText" class="font-bold text-base mt-0.5">Dentro do Limite</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-[340px_1fr] gap-4">
+
+      <div class="space-y-4 h-fit xl:sticky xl:top-4">
+        
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center gap-2 mb-3">
+            <i class="fa-solid fa-users text-purple-500"></i>
+            <h2 class="font-bold text-base">1. Cadastrar Equipe</h2>
+          </div>
+
+          <form id="personForm" class="flex gap-2">
+            <input id="personName" required type="text" placeholder="Nome da pessoa" class="flex-1 h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:border-purple-500" />
+            <button class="h-10 px-4 rounded-xl bg-purple-600 hover:bg-purple-700 transition text-white font-semibold text-sm cursor-pointer">
+              +
+            </button>
+          </form>
+
+          <div id="peopleBadges" class="flex flex-wrap gap-1.5 mt-3 empty:hidden">
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center gap-2 mb-3">
+            <i class="fa-solid fa-plus text-blue-500"></i>
+            <h2 class="font-bold text-base">2. Nova Tarefa</h2>
+          </div>
+
+          <form id="taskForm" class="space-y-3">
+            <input id="taskTitle" required type="text" placeholder="Título da tarefa" class="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:border-blue-500" />
+            
+            <div class="grid grid-cols-2 gap-2">
+              <select id="taskAssignee" required class="w-full h-10 px-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:border-blue-500">
+                <option value="">Selecione...</option>
+              </select>
+              <input id="taskDuration" required min="1" type="number" placeholder="Dias de esforço" class="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:border-blue-500" />
+            </div>
+
+            <select id="taskDependency" class="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:border-blue-500">
+              <option value="">Sem dependência de projeto</option>
+            </select>
+
+            <button id="btnAddTask" disabled class="w-full h-10 rounded-xl bg-slate-300 text-slate-500 font-semibold text-sm cursor-not-allowed transition">
+              Cadastre uma pessoa primeiro
+            </button>
+          </form>
+        </div>
+
+        <div id="taskList" class="space-y-3">
+          </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm h-fit overflow-x-auto">
+        <div class="flex items-center justify-between mb-6">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-chart-gantt text-indigo-500 text-lg"></i>
+            <h2 class="font-bold text-lg">Cronograma de Ocupação da Equipe (Gantt)</h2>
+          </div>
+          <span class="text-xs text-slate-400 font-medium">*Tarefas da mesma pessoa enfileiram automaticamente</span>
+        </div>
+
+        <div class="min-w-[700px]">
+          <div id="ganttTimelineHeader" class="grid items-center border-b border-slate-200 pb-2 mb-2 font-bold text-xs text-slate-400 text-center">
+            </div>
+
+          <div id="ganttRows" class="space-y-4">
+            <div id="emptyState" class="border border-dashed border-slate-300 rounded-2xl p-12 text-center bg-slate-50">
+              <div class="text-4xl text-slate-300 mb-3">
+                <i class="fa-solid fa-layer-group"></i>
+              </div>
+              <div class="text-slate-400 font-medium">Nenhuma tarefa ou pessoa para exibir no cronograma</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // Estado global da aplicação
+    let people = [];
+    let tasks = [];
+
+    // Elementos do DOM
+    const personForm = document.getElementById('personForm');
+    const personName = document.getElementById('personName');
+    const peopleBadges = document.getElementById('peopleBadges');
+
+    const taskForm = document.getElementById('taskForm');
+    const taskList = document.getElementById('taskList');
+    const emptyState = document.getElementById('emptyState');
+    const sprintDurationInput = document.getElementById('sprintDuration');
+    const btnAddTask = document.getElementById('btnAddTask');
+    
+    const ganttTimelineHeader = document.getElementById('ganttTimelineHeader');
+    const ganttRows = document.getElementById('ganttRows');
+
+    const totalTasks = document.getElementById('totalTasks');
+    const taskAssignee = document.getElementById('taskAssignee');
+    const taskDependency = document.getElementById('taskDependency');
+    
+    const statusAlocacaoBox = document.getElementById('statusAlocacaoBox');
+    const sprintStatusText = document.getElementById('sprintStatusText');
+
+    // 1. EVENTO: Cadastrar Pessoa
+    personForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const name = personName.value.trim();
+      if (name && !people.includes(name)) {
+        people.push(name);
+        personName.value = '';
+        render();
+      }
+    });
+
+    // 2. EVENTO: Cadastrar Tarefa
+    taskForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const title = document.getElementById('taskTitle').value.trim();
+      const assignee = taskAssignee.value;
+      const duration = parseInt(document.getElementById('taskDuration').value);
+      const dependency = taskDependency.value || null;
+
+      const task = {
+        id: Date.now().toString(),
+        title,
+        assignee,
+        duration,
+        dependency
+      };
+
+      tasks.push(task);
+      taskForm.reset();
+      render();
+    });
+
+    sprintDurationInput.addEventListener('input', render);
+
+    // Função para deletar pessoa
+    function deletePerson(name) {
+      people = people.filter(p => p !== name);
+      // Remove tarefas daquela pessoa ou deixa sem responsável
+      tasks = tasks.filter(t => t.assignee !== name);
+      render();
+    }
+
+    // Função para deletar tarefa
+    function deleteTask(id) {
+      tasks = tasks.map(task => {
+        if (task.dependency === id) task.dependency = null;
+        return task;
+      });
+      tasks = tasks.filter(task => task.id !== id);
+      render();
+    }
+
+    // Centralizador de renderização
+    function render() {
+      atualizarHabilitacaoForm();
+      calculateTimelinePositions();
+      renderPeopleBadges();
+      renderDropdowns();
+      renderCards();
+      renderGantt();
+    }
+
+    function atualizarHabilitacaoForm() {
+      if (people.length > 0) {
+        btnAddTask.disabled = false;
+        btnAddTask.className = "w-full h-10 rounded-xl bg-blue-600 hover:bg-blue-700 transition text-white font-semibold text-sm cursor-pointer";
+        btnAddTask.textContent = "Adicionar Tarefa";
+      } else {
+        btnAddTask.disabled = true;
+        btnAddTask.className = "w-full h-10 rounded-xl bg-slate-300 text-slate-500 font-semibold text-sm cursor-not-allowed transition";
+        btnAddTask.textContent = "Cadastre uma pessoa primeiro";
+      }
+    }
+
+    // CALCULO DE TIMELINE COM DUPLO BLOQUEIO (Dependência E Indisponibilidade da Pessoa)
+    function calculateTimelinePositions() {
+      // Reset de datas
+      tasks.forEach(t => {
+        t.startDay = 0;
+        t.endDay = t.duration;
+      });
+
+      const maxSprint = parseInt(sprintDurationInput.value) || 14;
+
+      // Criamos um controle para acompanhar até qual dia cada pessoa está ocupada
+      // Estrutura: { "NomeDaPessoa": proximoDiaLivre }
+      let ocupacaoPessoas = {};
+      people.forEach(p => ocupacaoPessoas[p] = 0);
+
+      // Ordenar e processar garantindo que dependências de projeto e sequência pessoal sejam respeitadas
+      // Rodamos múltiplos passos para ajustar se dependências externas jogarem tarefas para frente
+      let mudou = true;
+      let pass = 0;
+
+      while (mudou && pass < tasks.length * 2) {
+        mudou = false;
+        // Reset temporário dos ponteiros de ocupação das pessoas neste passo
+        people.forEach(p => ocupacaoPessoas[p] = 0);
+
+        for (let i = 0; i < tasks.length; i++) {
+          let task = tasks[i];
+          let novoInicio = ocupacaoPessoas[task.assignee] || 0;
+
+          // Se a tarefa depende de outra do projeto, ela precisa esperar essa outra acabar
+          if (task.dependency) {
+            const depTask = tasks.find(t => t.id === task.dependency);
+            if (depTask) {
+              novoInicio = Math.max(novoInicio, depTask.endDay);
+            }
+          }
+
+          if (task.startDay !== novoInicio) {
+            task.startDay = novoInicio;
+            task.endDay = novoInicio + task.duration;
+            mudou = true;
+          }
+
+          // Atualiza a agenda da pessoa: o próximo trabalho dela só inicia quando este acabar
+          ocupacaoPessoas[task.assignee] = task.endDay;
+        }
+        pass++;
+      }
+    }
+
+    function renderPeopleBadges() {
+      peopleBadges.innerHTML = '';
+      people.forEach(p => {
+        const badge = document.createElement('span');
+        badge.className = "inline-flex items-center gap-1.5 bg-purple-50 border border-purple-200 text-purple-700 text-xs font-semibold px-2.5 py-1 rounded-xl";
+        badge.innerHTML = `
+          ${p}
+          <button type="button" onclick="deletePerson('${p}')" class="hover:text-red-500 cursor-pointer font-bold">×</button>
+        `;
+        peopleBadges.appendChild(badge);
+      });
+    }
+
+    function renderDropdowns() {
+      // Preserva seleções atuais
+      const currentAssignee = taskAssignee.value;
+      const currentDep = taskDependency.value;
+
+      // Dropdown de Pessoas
+      taskAssignee.innerHTML = '<option value="">Quem fará?</option>';
+      people.forEach(p => {
+        taskAssignee.innerHTML += `<option value="${p}">${p}</option>`;
+      });
+
+      // Dropdown de Dependências
+      taskDependency.innerHTML = '<option value="">Sem dependência de projeto</option>';
+      tasks.forEach(t => {
+        taskDependency.innerHTML += `<option value="${t.id}">${t.title} (${t.assignee})</option>`;
+      });
+
+      taskAssignee.value = currentAssignee;
+      taskDependency.value = currentDep;
+    }
+
+    function renderCards() {
+      taskList.innerHTML = '';
+      totalTasks.textContent = tasks.length;
+
+      if (!tasks.length) return;
+
+      const maxSprint = parseInt(sprintDurationInput.value) || 14;
+
+      tasks.forEach(task => {
+        const depTask = tasks.find(t => t.id === task.dependency);
+        const estourou = task.endDay > maxSprint;
+
+        const card = document.createElement('div');
+        card.className = `bg-white border ${estourou ? 'border-red-300 bg-red-50/20' : 'border-slate-200'} rounded-2xl p-4 shadow-sm flex justify-between items-start gap-4`;
+        
+        card.innerHTML = `
+          <div class="flex-1">
+            <div class="flex items-center gap-2">
+              <h3 class="font-bold text-base text-slate-900">${task.title}</h3>
+              ${estourou ? '<span class="bg-red-100 text-red-700 text-[10px] font-bold px-1.5 py-0.5 rounded-sm">Estoura Sprint</span>' : ''}
+            </div>
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <span class="bg-purple-100 text-purple-700 text-[11px] px-2 py-0.5 rounded-md font-medium"><i class="fa-solid fa-user mr-1"></i>${task.assignee}</span>
+              <span class="bg-blue-50 border border-blue-100 text-blue-700 text-[11px] px-2 py-0.5 rounded-md font-medium"><i class="fa-solid fa-calendar mr-1"></i>Dias: ${task.startDay + 1} a ${task.endDay} (${task.duration}d)</span>
+            </div>
+            ${depTask ? `<div class="mt-2 text-[11px] text-amber-700 font-medium"><i class="fa-solid fa-link mr-1"></i>Bloqueado por: ${depTask.title}</div>` : ''}
+          </div>
+          <button onclick="deleteTask('${task.id}')" class="w-8 h-8 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500 transition flex items-center justify-center cursor-pointer">
+            <i class="fa-solid fa-trash text-sm"></i>
+          </button>
+        `;
+        taskList.appendChild(card);
+      });
+    }
+
+    // RENDERIZADOR DO GRÁFICO DE GANTT (Uma linha por Pessoa, Sublinhas para Tarefas)
+    function renderGantt() {
+      ganttRows.innerHTML = '';
+      const totalSprintDays = parseInt(sprintDurationInput.value) || 14;
+
+      if (!people.length || !tasks.length) {
+        ganttTimelineHeader.innerHTML = '';
+        ganttRows.appendChild(emptyState);
+        statusAlocacaoBox.className = "bg-emerald-600 text-white rounded-xl px-4 py-2 min-w-[140px] shadow-xs";
+        sprintStatusText.textContent = "Dentro do Limite";
+        return;
+      }
+
+      // 1. Configura a estrutura de colunas (180px para o nome da pessoa, e 1 coluna para cada dia)
+      const gridStyle = `grid-template-columns: 160px repeat(${totalSprintDays}, minmax(35px, 1fr))`;
+      ganttTimelineHeader.setAttribute('style', gridStyle);
+
+      // 2. Monta a régua do topo (Dias)
+      let headerHTML = `<div class="text-left text-slate-500 font-bold">Responsável / Linha do Tempo</div>`;
+      for (let i = 1; i <= totalSprintDays; i++) {
+        headerHTML += `<div class="border-l border-slate-200 py-1 bg-slate-50/50">${i}</div>`;
+      }
+      ganttTimelineHeader.innerHTML = headerHTML;
+
+      let existeEstouroGlobal = false;
+
+      // 3. Montar o bloco visual para CADA PESSOA cadastrada
+      people.forEach(person => {
+        const personTasks = tasks.filter(t => t.assignee === person);
+        
+        // Div contêiner da linha da pessoa
+        const personContainer = document.createElement('div');
+        personContainer.className = "border-b border-slate-200 pb-3 last:border-0";
+
+        if (personTasks.length === 0) {
+          // Se a pessoa não tem tarefas, mostra linha vazia padrão
+          const rowVazia = document.createElement('div');
+          rowVazia.className = "grid items-center min-h-[40px]";
+          rowVazia.setAttribute('style', gridStyle);
+          rowVazia.innerHTML = `
+            <div class="font-bold text-sm text-slate-400 truncate flex items-center gap-1">
+              <i class="fa-solid fa-user text-xs"></i> ${person} 
+              <span class="text-[10px] font-normal text-slate-400">(Disponível)</span>
+            </div>
+            <div style="grid-column: 2 / span ${totalSprintDays}" class="text-xs text-slate-300 pl-2 italic">Sem tarefas alocadas</div>
+          `;
+          personContainer.appendChild(rowVazia);
+        } else {
+          // Se tem tarefas, renderiza as tarefas encadeadas na mesma linha/bloco dela
+          personTasks.forEach((task, index) => {
+            const rowTarefa = document.createElement('div');
+            rowTarefa.className = "grid items-center min-h-[34px] my-1";
+            rowTarefa.setAttribute('style', gridStyle);
+
+            // Nome do responsável aparece apenas na primeira tarefa dela para limpar o design
+            let colunaIdentificacao = '';
+            if (index === 0) {
+              colunaIdentificacao = `
+                <div class="font-bold text-sm text-slate-800 truncate" title="${person}">
+                  <i class="fa-solid fa-user-gear text-purple-600 text-xs mr-1"></i>${person}
+                </div>`;
+            } else {
+              colunaIdentificacao = `<div></div>`; // Espaço vazio mantendo o alinhamento
+            }
+            rowTarefa.innerHTML = colunaIdentificacao;
+
+            // Ajuste do posicionamento das colunas no Grid CSS (+2 para compensar a coluna de nomes)
+            const startCol = task.startDay + 2;
+            const endCol = task.endDay + 2;
+
+            const isEstourado = task.endDay > totalSprintDays;
+            if (isEstourado) existeEstouroGlobal = true;
+
+            // Renderiza se estiver dentro ou tocando a margem visível da tela
+            if (startCol < totalSprintDays + 2) {
+              const displayStart = startCol;
+              const displayEnd = Math.min(endCol, totalSprintDays + 2);
+
+              const bar = document.createElement('div');
+              
+              // Cores: Vermelho se estourar os dias da sprint, Âmbar se tiver dependência estrutural, Azul se for livre
+              let corBarra = 'bg-blue-500';
+              if (isEstourado) corBarra = 'bg-red-500 animate-pulse';
+              else if (task.dependency) corBarra = 'bg-amber-500';
+
+              bar.className = `${corBarra} text-white text-[11px] py-1 px-2 rounded-lg font-bold shadow-xs truncate text-center flex items-center justify-between mx-0.5 border border-black/10`;
+              bar.style.gridColumnStart = displayStart;
+              bar.style.gridColumnEnd = displayEnd;
+
+              bar.innerHTML = `
+                <span class="truncate pr-1 text-left" title="${task.title}">${task.title}</span>
+                <span class="text-[10px] shrink-0 bg-black/10 px-1 rounded">${task.duration}d</span>
+              `;
+              rowTarefa.appendChild(bar);
+            }
+            personContainer.appendChild(rowTarefa);
+          });
+        }
+        ganttRows.appendChild(personContainer);
+      });
+
+      // Atualiza o painel superior de alertas sobre estourar a Sprint
+      if (existeEstouroGlobal) {
+        statusAlocacaoBox.className = "bg-red-600 text-white rounded-xl px-4 py-2 min-w-[140px] shadow-xs";
+        sprintStatusText.textContent = "⚠️ Limite Estourado";
+      } else {
+        statusAlocacaoBox.className = "bg-emerald-600 text-white rounded-xl px-4 py-2 min-w-[140px] shadow-xs";
+        sprintStatusText.textContent = "Dentro do Limite";
+      }
+    }
+  </script>
+</body>
+</html>
