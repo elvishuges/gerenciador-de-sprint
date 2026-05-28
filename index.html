@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Planner Sprint & Gantt - Versão Estável</title>
+  <title>Planner Sprint & Gantt - Visão Detalhada</title>
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
   <style>
     @media print {
       body { background-color: #fff; color: #000; }
-      #personForm, #taskForm, #taskList button, .no-print { display: none !important; }
+      #personForm, #taskForm, #taskList button, .no-print, #ganttTooltip { display: none !important; }
       .print-card { border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
       .sticky { position: static !important; }
     }
@@ -18,21 +18,34 @@
       animation: pulseBorder 1.5s infinite;
     }
     @keyframes pulseBorder {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.02); }
+      0%, 100__ { transform: scale(1); }
+      50% { transform: scale(1.01); }
+    }
+    /* Estilo do Tooltip Flutuante Fixo */
+    #ganttTooltip {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      display: none;
+      opacity: 0;
+      transition: opacity 0.15s ease-in-out;
     }
   </style>
 </head>
 
 <body class="bg-slate-100 text-slate-800 min-h-screen">
 
+  <!-- TOOLTIP FLUTUANTE DINÂMICO -->
+  <div id="ganttTooltip" class="bg-slate-900 text-white text-xs rounded-xl p-3 shadow-xl border border-slate-700 max-w-xs space-y-1.5"></div>
+
   <div class="max-w-7xl mx-auto p-4">
 
+    <!-- HEADER -->
     <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-4 shadow-sm print-card">
       <div class="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
         <div>
           <h1 class="text-2xl font-bold">🚀 Sprint Planner & Vínculos</h1>
-          <p class="text-sm text-slate-500 mt-1">Se as tarefas sumirem, verifique as datas limites da Sprint abaixo</p>
+          <p class="text-sm text-slate-500 mt-1">Passe o mouse nas barras para ver a descrição completa das tarefas</p>
         </div>
 
         <div class="flex gap-3 flex-wrap">
@@ -63,10 +76,13 @@
       </div>
     </div>
 
+    <!-- CONTENT -->
     <div class="grid grid-cols-1 xl:grid-cols-[340px_1fr] gap-4">
 
+      <!-- COLUNA ESQUERDA -->
       <div class="space-y-4 h-fit xl:sticky xl:top-4 no-print">
         
+        <!-- 1. CADASTRO DE EQUIPE -->
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
           <div class="flex items-center gap-2 mb-3">
             <i class="fa-solid fa-users text-purple-500"></i>
@@ -81,6 +97,7 @@
           <div id="peopleBadges" class="flex flex-wrap gap-1.5 mt-3 empty:hidden"></div>
         </div>
 
+        <!-- 2. CADASTRO DE TAREFAS -->
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
           <div class="flex items-center gap-2 mb-3">
             <i class="fa-solid fa-plus text-blue-500"></i>
@@ -107,9 +124,11 @@
           </form>
         </div>
 
+        <!-- LISTA DE CARDS -->
         <div id="taskList" class="space-y-3"></div>
       </div>
 
+      <!-- CRONOGRAMA GANTT -->
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm h-fit overflow-x-auto print-card">
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-2">
           <div class="flex items-center gap-2">
@@ -119,6 +138,7 @@
         </div>
 
         <div class="min-w-[850px] relative" id="ganttWrapper">
+          <!-- Linha de Hoje -->
           <div id="todayLine" class="absolute top-0 bottom-0 w-0.5 bg-red-600 z-10 pointer-events-none hidden">
             <span class="absolute -top-5 left-1/2 -translate-x-1/2 bg-red-600 text-[9px] text-white px-1 py-0.5 rounded-xs font-bold whitespace-nowrap">Hoje</span>
           </div>
@@ -136,6 +156,7 @@
 
     </div>
 
+    <!-- RESUMO -->
     <div id="summarySection" class="bg-white rounded-2xl border border-slate-200 p-6 mt-4 shadow-sm print-card hidden">
       <div class="flex justify-between items-center border-b border-slate-100 pb-4 mb-4">
         <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
@@ -154,7 +175,7 @@
     let people = [];
     let tasks = [];
     
-    // Data de referência (Hoje) fixa conforme escopo de 2026
+    // Data de referência de escopo constante (2026)
     const dataBaseHoje = new Date("2026-05-28"); 
 
     const dataInicioExemplo = new Date(dataBaseHoje);
@@ -185,6 +206,7 @@
     const summaryContainer = document.getElementById('summaryContainer');
     const todayLine = document.getElementById('todayLine');
     const ganttWrapper = document.getElementById('ganttWrapper');
+    const tooltip = document.getElementById('ganttTooltip');
 
     personForm.addEventListener('submit', function(e) {
       e.preventDefault();
@@ -433,7 +455,6 @@
             const isEstourado = task.endUnit > totalSprintDays;
             if (isEstourado) existeEstouroGlobal = true;
 
-            // Aloca a barra mesmo se passar do limite visual
             const displayStart = Math.min(startCol, totalSprintDays + 1);
             const displayEnd = Math.min(endCol, totalSprintDays + 2);
 
@@ -442,7 +463,7 @@
               let corBarra = task.dependency ? 'bg-amber-500' : 'bg-blue-600';
               if (isEstourado) corBarra = 'bg-red-500';
 
-              bar.className = `${corBarra} text-white text-[10px] py-1 px-1.5 rounded-lg font-bold shadow-xs truncate text-center flex items-center justify-between mx-0.5 border border-black/5 cursor-help transition-all`;
+              bar.className = `${corBarra} text-white text-[10px] py-1 px-1.5 rounded-lg font-bold shadow-xs truncate text-center flex items-center justify-between mx-0.5 border border-black/5 cursor-pointer transition-all`;
               bar.style.gridColumnStart = displayStart;
               bar.style.gridColumnEnd = displayEnd;
               
@@ -451,7 +472,7 @@
               const tagDep = depTask ? `<span class="bg-black/20 text-[8px] px-1 rounded ml-1">🔗 #${depTask.displayIndex}</span>` : '';
 
               bar.innerHTML = `
-                <span class="truncate text-left" title="${task.title}">
+                <span class="truncate text-left">
                   <span class="font-mono bg-black/15 px-1 rounded mr-1">#${task.displayIndex}</span>${task.title}
                 </span>
                 <div class="flex items-center gap-1 shrink-0">
@@ -460,8 +481,10 @@
                 </div>
               `;
               
-              bar.addEventListener('mouseenter', () => acenderDependencias(task.id, task.dependency));
-              bar.addEventListener('mouseleave', apagarDependencias);
+              // ACIONADORES DE EVENTO DO MOUSE (HOVER + TOOLTIP)
+              bar.addEventListener('mouseenter', (e) => mostrarTooltipEDestaques(e, task, depTask));
+              bar.addEventListener('mousemove', moverTooltip);
+              bar.addEventListener('mouseleave', esconderTooltipEDestaques);
 
               rowTarefa.appendChild(bar);
             }
@@ -488,20 +511,68 @@
       }
     }
 
-    function acenderDependencias(taskId, dependencyId) {
-      document.getElementById(`gantt-task-${taskId}`)?.classList.add('highlight-dependency');
-      if (dependencyId) {
-        document.getElementById(`gantt-task-${dependencyId}`)?.classList.add('highlight-dependency');
+    // MANIPULAÇÃO DINÂMICA DO TOOLTIP E DESTAQUE DE ENCADEAMENTO
+    function mostrarTooltipEDestaques(e, task, depTask) {
+      // 1. Acende os destaques das bordas
+      document.getElementById(`gantt-task-${task.id}`)?.classList.add('highlight-dependency');
+      if (task.dependency) {
+        document.getElementById(`gantt-task-${task.dependency}`)?.classList.add('highlight-dependency');
       }
       tasks.forEach(t => {
-        if (t.dependency === taskId) {
+        if (t.dependency === task.id) {
           document.getElementById(`gantt-task-${t.id}`)?.classList.add('highlight-dependency');
         }
       });
+
+      // 2. Monta e posiciona o painel de detalhes (Tooltip)
+      tooltip.innerHTML = `
+        <div class="font-bold text-sm text-blue-400 border-b border-slate-700 pb-1 mb-1.5 flex justify-between">
+          <span>Tarefa #${task.displayIndex}</span>
+          <span class="text-slate-400 font-normal text-[10px]">${task.duration} dias úteis</span>
+        </div>
+        <div class="text-slate-100 font-medium text-xs break-words">${task.title}</div>
+        <div class="pt-1.5 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px] text-slate-400">
+          <div>👤 Responsável:</div> <div class="text-purple-300 font-bold">${task.assignee}</div>
+          <div>📅 Período:</div> <div class="text-slate-200">${task.formattedStart} até ${task.formattedEnd}</div>
+        </div>
+        ${depTask ? `
+          <div class="mt-2 pt-1 border-t border-slate-800 text-[10px] text-amber-400 flex items-center gap-1">
+            <i class="fa-solid fa-link"></i> Requer entrega da tarefa #${depTask.displayIndex}
+          </div>
+        ` : ''}
+      `;
+      
+      tooltip.style.display = 'block';
+      tooltip.style.opacity = '1';
+      moverTooltip(e);
     }
 
-    function apagarDependencias() {
+    function moverTooltip(e) {
+      const offsetMouseX = 15;
+      const offsetMouseY = 15;
+      
+      // Garante que o painel não saia da borda direita da tela do navegador
+      let posX = e.clientX + offsetMouseX;
+      let posY = e.clientY + offsetMouseY;
+      
+      if (posX + 260 > window.innerWidth) {
+        posX = e.clientX - 275;
+      }
+      if (posY + 160 > window.innerHeight) {
+        posY = e.clientY - 170;
+      }
+
+      tooltip.style.left = `${posX}px`;
+      tooltip.style.top = `${posY}px`;
+    }
+
+    function esconderTooltipEDestaques() {
+      // 1. Apaga as bordas
       document.querySelectorAll('[id^="gantt-task-"]').forEach(b => b.classList.remove('highlight-dependency'));
+      
+      // 2. Oculta o painel flutuante
+      tooltip.style.display = 'none';
+      tooltip.style.opacity = '0';
     }
 
     function renderSummary() {
