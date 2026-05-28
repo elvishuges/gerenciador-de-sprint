@@ -3,16 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Planner Sprint & Gantt Profissional</title>
+  <title>Planner Sprint & Gantt - Versão Estável</title>
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
   <style>
-    /* Configurações otimizadas para Impressão */
     @media print {
       body { background-color: #fff; color: #000; }
       #personForm, #taskForm, #taskList button, .no-print { display: none !important; }
       .print-card { border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
       .sticky { position: static !important; }
+    }
+    .highlight-dependency {
+      box-shadow: 0 0 0 3px #f59e0b !important;
+      animation: pulseBorder 1.5s infinite;
+    }
+    @keyframes pulseBorder {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
     }
   </style>
 </head>
@@ -21,16 +28,14 @@
 
   <div class="max-w-7xl mx-auto p-4">
 
-    <!-- HEADER -->
     <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-4 shadow-sm print-card">
       <div class="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
         <div>
-          <h1 class="text-2xl font-bold">🚀 Sprint Planner & Cronograma Útil</h1>
-          <p class="text-sm text-slate-500 mt-1">Calendário real pulando finais de semana e resumo para envio</p>
+          <h1 class="text-2xl font-bold">🚀 Sprint Planner & Vínculos</h1>
+          <p class="text-sm text-slate-500 mt-1">Se as tarefas sumirem, verifique as datas limites da Sprint abaixo</p>
         </div>
 
         <div class="flex gap-3 flex-wrap">
-          <!-- Data de Início -->
           <div class="bg-white border border-slate-200 rounded-xl px-4 py-2 shadow-xs">
             <div class="text-[11px] text-slate-400 uppercase font-bold tracking-wider">Início da Sprint</div>
             <div class="font-bold text-sm flex items-center gap-1 mt-0.5">
@@ -38,35 +43,30 @@
             </div>
           </div>
 
-          <!-- Duração útil -->
           <div class="bg-white border border-slate-200 rounded-xl px-4 py-2 shadow-xs">
-            <div class="text-[11px] text-slate-400 uppercase font-bold tracking-wider">Duração (Dias Úteis)</div>
-            <div class="font-bold text-lg flex items-center gap-1">
-              <input id="sprintDuration" type="number" value="10" min="1" class="w-12 text-center bg-slate-50 rounded-md border border-slate-200 outline-none focus:border-blue-500" />
-              <span class="text-slate-500 text-sm">dias</span>
+            <div class="text-[11px] text-slate-400 uppercase font-bold tracking-wider">Fim da Sprint</div>
+            <div class="font-bold text-sm flex items-center gap-1 mt-0.5">
+              <input id="sprintEndDate" type="date" class="bg-slate-50 rounded-md p-1 border border-slate-200 outline-none focus:border-blue-500" />
             </div>
           </div>
 
-          <div class="bg-slate-900 text-white rounded-xl px-4 py-2 min-w-[100px] shadow-xs text-center">
-            <div class="text-[11px] text-slate-400 uppercase font-bold tracking-wider">Tarefas</div>
-            <div id="totalTasks" class="font-bold text-xl">0</div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 shadow-xs text-center min-w-[100px]">
+            <div class="text-[11px] text-slate-400 uppercase font-bold tracking-wider">Dias Úteis</div>
+            <div id="calculatedDuration" class="font-bold text-lg text-slate-700">0d</div>
           </div>
 
-          <div id="statusAlocacaoBox" class="bg-emerald-600 text-white rounded-xl px-4 py-2 min-w-[140px] shadow-xs transition-colors text-center">
+          <div id="statusAlocacaoBox" class="bg-emerald-600 text-white rounded-xl px-4 py-2 min-w-[140px] shadow-xs text-center">
             <div class="text-[11px] text-emerald-100 uppercase font-bold tracking-wider">Status Prazo</div>
-            <div id="sprintStatusText" class="font-bold text-base mt-0.5">Dentro do Prazo</div>
+            <div id="sprintStatusText" class="font-bold text-base mt-0.5">Em Dia</div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- CONTENT -->
     <div class="grid grid-cols-1 xl:grid-cols-[340px_1fr] gap-4">
 
-      <!-- COLUNA DA ESQUERDA: CADASTROS (Ocultados na Impressão) -->
       <div class="space-y-4 h-fit xl:sticky xl:top-4 no-print">
         
-        <!-- 1. CADASTRO DE PESSOAS -->
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
           <div class="flex items-center gap-2 mb-3">
             <i class="fa-solid fa-users text-purple-500"></i>
@@ -81,7 +81,6 @@
           <div id="peopleBadges" class="flex flex-wrap gap-1.5 mt-3 empty:hidden"></div>
         </div>
 
-        <!-- 2. CADASTRO DE TAREFAS -->
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
           <div class="flex items-center gap-2 mb-3">
             <i class="fa-solid fa-plus text-blue-500"></i>
@@ -108,30 +107,28 @@
           </form>
         </div>
 
-        <!-- LISTA DE CARDS COMPACTA -->
         <div id="taskList" class="space-y-3"></div>
       </div>
 
-      <!-- VISÃO SEQUENCIAL / DIAGRAMA DE GANTT (Coluna Direita) -->
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm h-fit overflow-x-auto print-card">
-        <div class="flex items-center justify-between mb-6 no-print">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-2">
           <div class="flex items-center gap-2">
             <i class="fa-solid fa-chart-gantt text-indigo-500 text-lg"></i>
-            <h2 class="font-bold text-lg">Cronograma de Ocupação Real</h2>
+            <h2 class="font-bold text-lg">Cronograma Mensal de Atividades</h2>
           </div>
         </div>
 
-        <!-- Container do Gráfico -->
-        <div class="min-w-[800px]">
-          <!-- Cabeçalho de Dias Dinâmico -->
+        <div class="min-w-[850px] relative" id="ganttWrapper">
+          <div id="todayLine" class="absolute top-0 bottom-0 w-0.5 bg-red-600 z-10 pointer-events-none hidden">
+            <span class="absolute -top-5 left-1/2 -translate-x-1/2 bg-red-600 text-[9px] text-white px-1 py-0.5 rounded-xs font-bold whitespace-nowrap">Hoje</span>
+          </div>
+
           <div id="ganttTimelineHeader" class="grid items-center border-b border-slate-200 pb-2 mb-2 font-bold text-[10px] text-slate-400 text-center"></div>
 
-          <!-- Linhas do Gráfico agrupadas por Pessoa -->
           <div id="ganttRows" class="space-y-4">
-            <!-- Estado Vazio Interno -->
             <div id="emptyState" class="border border-dashed border-slate-300 rounded-2xl p-12 text-center bg-slate-50">
-              <div class="text-4xl text-slate-300 mb-3"><i class="fa-solid fa-calendar-xmark"></i></div>
-              <div class="text-slate-400 font-medium">Aguardando dados para estruturar a linha do tempo útil</div>
+              <div class="text-4xl text-slate-300 mb-3"><i class="fa-solid fa-network-wired"></i></div>
+              <div class="text-slate-400 font-medium">Cadastre a equipe e adicione tarefas para renderizar o painel útil.</div>
             </div>
           </div>
         </div>
@@ -139,24 +136,16 @@
 
     </div>
 
-    <!-- SEÇÃO INFERIOR: RESUMO PARA COPIAR OU IMPRIMIR -->
     <div id="summarySection" class="bg-white rounded-2xl border border-slate-200 p-6 mt-4 shadow-sm print-card hidden">
-      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 pb-4 mb-4 gap-3">
-        <div>
-          <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
-            <i class="fa-solid fa-clipboard-list text-emerald-500"></i> 📄 Resumo da Sprint (Pronto para envio)
-          </h2>
-          <p class="text-xs text-slate-400 mt-0.5">Copie os blocos abaixo para enviar individualmente ou clique em imprimir</p>
-        </div>
-        <button onclick="window.print()" class="no-print bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold px-4 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-xs">
-          <i class="fa-solid fa-print"></i> Imprimir Planejamento
+      <div class="flex justify-between items-center border-b border-slate-100 pb-4 mb-4">
+        <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-clipboard-list text-emerald-500"></i> Resumo para Envio Individual
+        </h2>
+        <button onclick="window.print()" class="no-print bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold px-4 py-2 rounded-xl transition cursor-pointer">
+          Imprimir
         </button>
       </div>
-
-      <!-- Container dos textos formatados -->
-      <div id="summaryContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- Injetado dinamicamente via JS -->
-      </div>
+      <div id="summaryContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </div>
 
   </div>
@@ -165,9 +154,16 @@
     let people = [];
     let tasks = [];
     
-    // Set inicial da data de hoje no padrão input date
-    const hoje = new Date();
-    document.getElementById('sprintStartDate').value = hoje.toISOString().split('T')[0];
+    // Data de referência (Hoje) fixa conforme escopo de 2026
+    const dataBaseHoje = new Date("2026-05-28"); 
+
+    const dataInicioExemplo = new Date(dataBaseHoje);
+    dataInicioExemplo.setDate(dataBaseHoje.getDate() - 3); 
+    const dataFimExemplo = new Date(dataInicioExemplo);
+    dataFimExemplo.setDate(dataInicioExemplo.getDate() + 14); 
+
+    document.getElementById('sprintStartDate').value = dataInicioExemplo.toISOString().split('T')[0];
+    document.getElementById('sprintEndDate').value = dataFimExemplo.toISOString().split('T')[0];
 
     const personForm = document.getElementById('personForm');
     const personName = document.getElementById('personName');
@@ -175,18 +171,20 @@
     const taskForm = document.getElementById('taskForm');
     const taskList = document.getElementById('taskList');
     const emptyState = document.getElementById('emptyState');
-    const sprintDurationInput = document.getElementById('sprintDuration');
     const sprintStartDateInput = document.getElementById('sprintStartDate');
+    const sprintEndDateInput = document.getElementById('sprintEndDate');
+    const calculatedDurationEl = document.getElementById('calculatedDuration');
     const btnAddTask = document.getElementById('btnAddTask');
     const ganttTimelineHeader = document.getElementById('ganttTimelineHeader');
     const ganttRows = document.getElementById('ganttRows');
-    const totalTasks = document.getElementById('totalTasks');
     const taskAssignee = document.getElementById('taskAssignee');
     const taskDependency = document.getElementById('taskDependency');
     const statusAlocacaoBox = document.getElementById('statusAlocacaoBox');
     const sprintStatusText = document.getElementById('sprintStatusText');
     const summarySection = document.getElementById('summarySection');
     const summaryContainer = document.getElementById('summaryContainer');
+    const todayLine = document.getElementById('todayLine');
+    const ganttWrapper = document.getElementById('ganttWrapper');
 
     personForm.addEventListener('submit', function(e) {
       e.preventDefault();
@@ -202,7 +200,7 @@
       e.preventDefault();
       const title = document.getElementById('taskTitle').value.trim();
       const assignee = taskAssignee.value;
-      const duration = parseInt(document.getElementById('taskDuration').value);
+      const duration = Math.max(1, parseInt(document.getElementById('taskDuration').value) || 1);
       const dependency = taskDependency.value || null;
 
       tasks.push({ id: Date.now().toString(), title, assignee, duration, dependency });
@@ -210,8 +208,8 @@
       render();
     });
 
-    sprintDurationInput.addEventListener('input', render);
-    sprintStartDateInput.addEventListener('input', render);
+    sprintStartDateInput.addEventListener('change', render);
+    sprintEndDateInput.addEventListener('change', render);
 
     function deletePerson(name) {
       people = people.filter(p => p !== name);
@@ -225,29 +223,40 @@
       render();
     }
 
-    // ADICIONA DIAS ÚTEIS PULANDO SÁBADOS E DOMINGOS
     function adicionarDiasUteis(dataInicial, diasParaSomar) {
       let data = new Date(dataInicial);
-      // Ajusta timezone para evitar problemas de virada de dia
       data.setMinutes(data.getMinutes() + data.getTimezoneOffset());
-      
       let diasAdicionados = 0;
       while (diasAdicionados < diasParaSomar) {
         data.setDate(data.getDate() + 1);
-        let diaDaSemana = data.getDay(); // 0 = Domingo, 6 = Sábado
-        if (diaDaSemana !== 0 && diaDaSemana !== 6) {
-          diasAdicionados++;
-        }
+        if (data.getDay() !== 0 && data.getDay() !== 6) diasAdicionados++;
       }
       return data;
     }
 
-    // MAPEADOR DE DATAS E TIMELINE
+    function calcularDiasUteisEntre(dataInicioStr, dataFimStr) {
+      if (!dataInicioStr || !dataFimStr) return 0;
+      let dInicio = new Date(dataInicioStr);
+      let dFim = new Date(dataFimStr);
+      dInicio.setMinutes(dInicio.getMinutes() + dInicio.getTimezoneOffset());
+      dFim.setMinutes(dFim.getMinutes() + dFim.getTimezoneOffset());
+      if (dInicio > dFim) return 0;
+
+      let contagem = 0;
+      let dataAtual = new Date(dInicio);
+      while (dataAtual <= dFim) {
+        if (dataAtual.getDay() !== 0 && dataAtual.getDay() !== 6) contagem++;
+        dataAtual.setDate(dataAtual.getDate() + 1);
+      }
+      return contagem;
+    }
+
     function calculateTimelinePositions() {
       const dataStartStr = sprintStartDateInput.value;
       const baseDate = dataStartStr ? new Date(dataStartStr) : new Date();
 
-      tasks.forEach(t => {
+      tasks.forEach((t, idx) => {
+        t.displayIndex = idx + 1;
         t.startUnit = 0;
         t.endUnit = t.duration;
       });
@@ -255,9 +264,8 @@
       let mudou = true;
       let pass = 0;
       let ocupacaoPessoas = {};
-      people.forEach(p => ocupacaoPessoas[p] = 0);
-
-      while (mudou && pass < tasks.length * 2) {
+      
+      while (mudou && pass < 100) { 
         mudou = false;
         people.forEach(p => ocupacaoPessoas[p] = 0);
 
@@ -265,7 +273,7 @@
           let task = tasks[i];
           let novoInicioUnit = ocupacaoPessoas[task.assignee] || 0;
 
-          if (task.dependency) {
+          if (task.dependency && task.dependency !== task.id) {
             const depTask = tasks.find(t => t.id === task.dependency);
             if (depTask) novoInicioUnit = Math.max(novoInicioUnit, depTask.endUnit);
           }
@@ -280,18 +288,18 @@
         pass++;
       }
 
-      // Converte as unidades de dias úteis em DATAS de calendário reais
       tasks.forEach(task => {
         const dataInicioReal = adicionarDiasUteis(baseDate, task.startUnit);
         const dataFimReal = adicionarDiasUteis(baseDate, task.endUnit);
-        
-        // Formatação legível (DD/MM)
         task.formattedStart = dataInicioReal.toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'});
         task.formattedEnd = dataFimReal.toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'});
       });
     }
 
     function render() {
+      const totalSprintDays = Math.max(1, calcularDiasUteisEntre(sprintStartDateInput.value, sprintEndDateInput.value));
+      calculatedDurationEl.textContent = `${totalSprintDays}d`;
+
       if (people.length > 0) {
         btnAddTask.disabled = false;
         btnAddTask.className = "w-full h-10 rounded-xl bg-blue-600 hover:bg-blue-700 transition text-white font-semibold text-sm cursor-pointer";
@@ -305,8 +313,8 @@
       calculateTimelinePositions();
       renderPeopleBadges();
       renderDropdowns();
-      renderCards();
-      renderGantt();
+      renderCards(totalSprintDays);
+      renderGantt(totalSprintDays);
       renderSummary();
     }
 
@@ -315,7 +323,7 @@
       people.forEach(p => {
         const badge = document.createElement('span');
         badge.className = "inline-flex items-center gap-1.5 bg-purple-50 border border-purple-200 text-purple-700 text-xs font-semibold px-2.5 py-1 rounded-xl";
-        badge.innerHTML = `${p} <button type="button" onclick="deletePerson('${p}')" class="hover:text-red-500 cursor-pointer font-bold">×</button>`;
+        badge.innerHTML = `${p} <button type="button" onclick="deletePerson('${p}')" class="hover:text-red-500 cursor-pointer">×</button>`;
         peopleBadges.appendChild(badge);
       });
     }
@@ -328,61 +336,72 @@
       people.forEach(p => { taskAssignee.innerHTML += `<option value="${p}">${p}</option>`; });
 
       taskDependency.innerHTML = '<option value="">Sem dependência de projeto</option>';
-      tasks.forEach(t => { taskDependency.innerHTML += `<option value="${t.id}">${t.title} (${t.assignee})</option>`; });
+      tasks.forEach(t => { 
+        taskDependency.innerHTML += `<option value="${t.id}">#${t.displayIndex} - ${t.title}</option>`; 
+      });
 
       taskAssignee.value = currentAssignee;
       taskDependency.value = currentDep;
     }
 
-    function renderCards() {
+    function renderCards(totalSprintDays) {
       taskList.innerHTML = '';
-      totalTasks.textContent = tasks.length;
       if (!tasks.length) return;
 
-      const maxSprintUnits = parseInt(sprintDurationInput.value) || 10;
-
       tasks.forEach(task => {
-        const estourou = task.endUnit > maxSprintUnits;
+        const estourou = task.endUnit > totalSprintDays;
+        const depTask = tasks.find(t => t.id === task.dependency);
+
         const card = document.createElement('div');
-        card.className = `bg-white border ${estourou ? 'border-red-300 bg-red-50/20' : 'border-slate-200'} rounded-2xl p-4 shadow-sm flex justify-between items-start gap-4`;
+        card.className = `bg-white border ${estourou ? 'border-amber-300 bg-amber-50/30' : 'border-slate-200'} rounded-2xl p-4 shadow-sm flex justify-between items-start gap-4`;
         card.innerHTML = `
           <div class="flex-1">
-            <h3 class="font-bold text-base text-slate-900">${task.title}</h3>
+            <div class="flex items-center gap-1.5">
+              <span class="bg-slate-200 text-slate-700 text-xs font-mono font-bold px-1.5 py-0.5 rounded">#${task.displayIndex}</span>
+              <h3 class="font-bold text-sm text-slate-900">${task.title}</h3>
+            </div>
             <div class="flex flex-wrap gap-1.5 mt-2">
-              <span class="bg-purple-100 text-purple-700 text-[11px] px-2 py-0.5 rounded-md font-medium"><i class="fa-solid fa-user mr-1"></i>${task.assignee}</span>
-              <span class="bg-blue-50 border border-blue-100 text-blue-700 text-[11px] px-2 py-0.5 rounded-md font-medium"><i class="fa-solid fa-calendar mr-1"></i>${task.formattedStart} até ${task.formattedEnd} (${task.duration}d úteis)</span>
+              <span class="bg-purple-100 text-purple-700 text-[11px] px-2 py-0.5 rounded-md">${task.assignee}</span>
+              <span class="bg-blue-50 text-blue-700 text-[11px] px-2 py-0.5 rounded-md">${task.formattedStart} a ${task.formattedEnd}</span>
+              ${depTask ? `<span class="bg-amber-100 text-amber-800 text-[11px] px-1.5 py-0.5 rounded-md">🔗 Requer #${depTask.displayIndex}</span>` : ''}
             </div>
           </div>
-          <button onclick="deleteTask('${task.id}')" class="w-8 h-8 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500 transition flex items-center justify-center cursor-pointer"><i class="fa-solid fa-trash text-sm"></i></button>
+          <button onclick="deleteTask('${task.id}')" class="text-slate-400 hover:text-red-500 p-1"><i class="fa-solid fa-trash"></i></button>
         `;
         taskList.appendChild(card);
       });
     }
 
-    function renderGantt() {
+    function renderGantt(totalSprintDays) {
       ganttRows.innerHTML = '';
-      const totalSprintDays = parseInt(sprintDurationInput.value) || 10;
-      const baseDateStr = sprintStartDateInput.value;
-      const baseDate = baseDateStr ? new Date(baseDateStr) : new Date();
+      todayLine.classList.add('hidden');
 
       if (!people.length || !tasks.length) {
         ganttTimelineHeader.innerHTML = '';
         ganttRows.appendChild(emptyState);
-        statusAlocacaoBox.className = "bg-emerald-600 text-white rounded-xl px-4 py-2 min-w-[140px] shadow-xs text-center";
-        sprintStatusText.textContent = "Dentro do Prazo";
         return;
       }
 
-      const gridStyle = `grid-template-columns: 160px repeat(${totalSprintDays}, minmax(45px, 1fr))`;
+      const nomeColunaWidth = 160; 
+      const gridStyle = `grid-template-columns: ${nomeColunaWidth}px repeat(${totalSprintDays}, minmax(45px, 1fr))`;
       ganttTimelineHeader.setAttribute('style', gridStyle);
 
-      // Monta régua do topo mostrando DIA ÚTIL + DATA DO MÊS
-      let headerHTML = `<div class="text-left text-slate-500 font-bold self-end pb-1">Membro / Cronograma</div>`;
+      const baseDateStr = sprintStartDateInput.value;
+      const baseDate = baseDateStr ? new Date(baseDateStr) : new Date();
+
+      let headerHTML = `<div class="text-left text-slate-500 font-bold self-end pb-1">Membro</div>`;
+      let indexDiaHoje = -1;
+
       for (let i = 0; i < totalSprintDays; i++) {
         const diaReal = adicionarDiasUteis(baseDate, i);
         const dataFormatada = diaReal.toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'});
-        headerHTML += `<div class="border-l border-slate-200 py-1 bg-slate-50/70 font-bold text-[10px] text-slate-600">
-                        <span class="block text-slate-400 text-[9px] font-normal">D${i+1}</span>
+        
+        if (diaReal.toISOString().split('T')[0] === dataBaseHoje.toISOString().split('T')[0]) {
+          indexDiaHoje = i;
+        }
+
+        headerHTML += `<div class="border-l border-slate-200 py-1 bg-slate-50/50 text-[10px]">
+                        <span class="block text-slate-400 text-[8px]">D${i+1}</span>
                         ${dataFormatada}
                       </div>`;
       }
@@ -399,7 +418,7 @@
           const rowVazia = document.createElement('div');
           rowVazia.className = "grid items-center min-h-[38px]";
           rowVazia.setAttribute('style', gridStyle);
-          rowVazia.innerHTML = `<div class="font-bold text-xs text-slate-400 truncate"><i class="fa-solid fa-user text-[10px]"></i> ${person}</div><div style="grid-column: 2 / span ${totalSprintDays}" class="text-xs text-slate-300 pl-2 italic">Sem tarefas</div>`;
+          rowVazia.innerHTML = `<div class="font-bold text-xs text-slate-400 truncate">${person}</div><div style="grid-column: 2 / span ${totalSprintDays}" class="text-xs text-slate-300 pl-2 italic">Sem tarefas</div>`;
           personContainer.appendChild(rowVazia);
         } else {
           personTasks.forEach((task, index) => {
@@ -407,26 +426,43 @@
             rowTarefa.className = "grid items-center min-h-[34px] my-1";
             rowTarefa.setAttribute('style', gridStyle);
 
-            rowTarefa.innerHTML = index === 0 ? `<div class="font-bold text-xs text-slate-700 truncate"><i class="fa-solid fa-user-gear text-purple-500 text-[10px] mr-1"></i>${person}</div>` : `<div></div>`;
+            rowTarefa.innerHTML = index === 0 ? `<div class="font-bold text-xs text-slate-700 truncate">${person}</div>` : `<div></div>`;
 
             const startCol = task.startUnit + 2;
             const endCol = task.endUnit + 2;
             const isEstourado = task.endUnit > totalSprintDays;
-            if (isEstourado) interstateGlobal = true;
+            if (isEstourado) existeEstouroGlobal = true;
 
-            if (startCol < totalSprintDays + 2) {
-              const displayStart = startCol;
-              const displayEnd = Math.min(endCol, totalSprintDays + 2);
+            // Aloca a barra mesmo se passar do limite visual
+            const displayStart = Math.min(startCol, totalSprintDays + 1);
+            const displayEnd = Math.min(endCol, totalSprintDays + 2);
 
+            if (displayStart < totalSprintDays + 2) {
               const bar = document.createElement('div');
               let corBarra = task.dependency ? 'bg-amber-500' : 'bg-blue-600';
-              if (isEstourado) { corBarra = 'bg-red-500'; existeEstouroGlobal = true; }
+              if (isEstourado) corBarra = 'bg-red-500';
 
-              bar.className = `${corBarra} text-white text-[10px] py-1 px-1.5 rounded-lg font-bold shadow-xs truncate text-center flex justify-between border border-black/5`;
+              bar.className = `${corBarra} text-white text-[10px] py-1 px-1.5 rounded-lg font-bold shadow-xs truncate text-center flex items-center justify-between mx-0.5 border border-black/5 cursor-help transition-all`;
               bar.style.gridColumnStart = displayStart;
               bar.style.gridColumnEnd = displayEnd;
-              bar.innerHTML = `<span class="truncate text-left" title="${task.title}">${task.title}</span><span class="text-[9px] font-normal px-1 bg-black/10 rounded">${task.formattedStart}</span>`;
               
+              bar.setAttribute('id', `gantt-task-${task.id}`);
+              const depTask = tasks.find(t => t.id === task.dependency);
+              const tagDep = depTask ? `<span class="bg-black/20 text-[8px] px-1 rounded ml-1">🔗 #${depTask.displayIndex}</span>` : '';
+
+              bar.innerHTML = `
+                <span class="truncate text-left" title="${task.title}">
+                  <span class="font-mono bg-black/15 px-1 rounded mr-1">#${task.displayIndex}</span>${task.title}
+                </span>
+                <div class="flex items-center gap-1 shrink-0">
+                  ${tagDep}
+                  <span class="text-[9px] font-normal px-1 bg-black/15 rounded">${task.duration}d</span>
+                </div>
+              `;
+              
+              bar.addEventListener('mouseenter', () => acenderDependencias(task.id, task.dependency));
+              bar.addEventListener('mouseleave', apagarDependencias);
+
               rowTarefa.appendChild(bar);
             }
             personContainer.appendChild(rowTarefa);
@@ -435,68 +471,79 @@
         ganttRows.appendChild(personContainer);
       });
 
+      if (indexDiaHoje !== -1) {
+        const wrapperWidth = ganttWrapper.offsetWidth;
+        const colWidth = (wrapperWidth - nomeColunaWidth) / totalSprintDays;
+        const leftPosition = nomeColunaWidth + (colWidth * indexDiaHoje) + (colWidth / 2);
+        todayLine.style.left = `${leftPosition}px`;
+        todayLine.classList.remove('hidden');
+      }
+
       if (existeEstouroGlobal) {
-        statusAlocacaoBox.className = "bg-red-600 text-white rounded-xl px-4 py-2 min-w-[140px] shadow-xs text-center animate-pulse";
-        sprintStatusText.textContent = "⚠️ Prazo Estourado";
+        statusAlocacaoBox.className = "bg-amber-500 text-white rounded-xl px-4 py-2 min-w-[140px] shadow-xs text-center font-bold";
+        sprintStatusText.textContent = "⚠️ Fora do Prazo";
       } else {
-        statusAlocacaoBox.className = "bg-emerald-600 text-white rounded-xl px-4 py-2 min-w-[140px] shadow-xs text-center";
-        sprintStatusText.textContent = "Dentro do Prazo";
+        statusAlocacaoBox.className = "bg-emerald-600 text-white rounded-xl px-4 py-2 min-w-[140px] shadow-xs text-center font-bold";
+        sprintStatusText.textContent = "Plano Seguro";
       }
     }
 
-    // GERA O RESUMO EM TEXTO FORMATADO PARA CADA MEMBRO
+    function acenderDependencias(taskId, dependencyId) {
+      document.getElementById(`gantt-task-${taskId}`)?.classList.add('highlight-dependency');
+      if (dependencyId) {
+        document.getElementById(`gantt-task-${dependencyId}`)?.classList.add('highlight-dependency');
+      }
+      tasks.forEach(t => {
+        if (t.dependency === taskId) {
+          document.getElementById(`gantt-task-${t.id}`)?.classList.add('highlight-dependency');
+        }
+      });
+    }
+
+    function apagarDependencias() {
+      document.querySelectorAll('[id^="gantt-task-"]').forEach(b => b.classList.remove('highlight-dependency'));
+    }
+
     function renderSummary() {
       summaryContainer.innerHTML = '';
-      
-      if (!tasks.length) {
-        summarySection.classList.add('hidden');
-        return;
-      }
-      
+      if (!tasks.length) { summarySection.classList.add('hidden'); return; }
       summarySection.classList.remove('hidden');
 
       people.forEach(person => {
         const personTasks = tasks.filter(t => t.assignee === person);
         if (personTasks.length === 0) return;
 
-        // Cria o bloco visível na tela
         const block = document.createElement('div');
         block.className = "bg-slate-50 border border-slate-200 rounded-xl p-4 relative";
 
-        // Monta o texto puro focado em Mensageiros (WhatsApp/Slack)
         let textPuro = `📋 *CRONOGRAMA DE SPRINT - ${person.toUpperCase()}*\n`;
-        personTasks.forEach((t, i) => {
-          textPuro += `${i+1}. *${t.title}*\n   📅 Período: ${t.formattedStart} a ${t.formattedEnd} (${t.duration}d úteis)\n`;
+        personTasks.forEach((t) => {
+          const depTask = tasks.find(dep => dep.id === t.dependency);
+          const vinculo = depTask ? ` (Requer entrega da tarefa #${depTask.displayIndex})` : '';
+          textPuro += `• [#${t.displayIndex}] *${t.title}*\n  📅 Período: ${t.formattedStart} a ${t.formattedEnd} (${t.duration}d úteis)${vinculo}\n`;
         });
 
         block.innerHTML = `
           <div class="flex justify-between items-center mb-2">
-            <h4 class="font-bold text-sm text-purple-900 flex items-center gap-1">
-              <i class="fa-solid fa-user-tag text-xs"></i> Tarefas de: ${person}
-            </h4>
-            <button onclick="copiarTexto(this)" data-text="${encodeURIComponent(textPuro)}" class="no-print text-[11px] bg-white border border-slate-300 text-slate-600 font-medium px-2 py-1 rounded-md hover:bg-slate-100 transition cursor-pointer flex items-center gap-1">
-              <i class="fa-solid fa-copy"></i> Copiar Mensagem
-            </button>
+            <h4 class="font-bold text-sm text-purple-900">${person}</h4>
+            <button onclick="copiarTexto(this)" data-text="${encodeURIComponent(textPuro)}" class="text-[11px] bg-white border border-slate-300 text-slate-600 font-medium px-2 py-1 rounded-md">Copiar</button>
           </div>
-          <div class="bg-white border border-slate-200 rounded-lg p-3 text-xs font-mono text-slate-700 whitespace-pre-line select-all">${textPuro}</div>
+          <div class="bg-white border border-slate-200 rounded-lg p-3 text-xs font-mono text-slate-700 whitespace-pre-line">${textPuro}</div>
         `;
         summaryContainer.appendChild(block);
       });
     }
 
-    // Helper para copiar texto para o clipboard
     function copiarTexto(button) {
       const texto = decodeURIComponent(button.getAttribute('data-text'));
       navigator.clipboard.writeText(texto).then(() => {
         const originalText = button.innerHTML;
-        button.innerHTML = `<i class="fa-solid fa-check text-emerald-500"></i> Copiado!`;
-        button.classList.add('border-emerald-300', 'bg-emerald-50');
-        setTimeout(() => {
-          button.innerHTML = originalText;
-          button.classList.remove('border-emerald-300', 'bg-emerald-50');
-        }, 2000);
+        button.innerHTML = `✓ Copiado`;
+        setTimeout(() => { button.innerHTML = originalText; }, 2000);
       });
     }
+
+    render();
   </script>
 </body>
 </html>
