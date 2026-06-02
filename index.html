@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Planner Sprint & Gantt - Visão Detalhada</title>
+  <title>Planner Sprint & Gantt - Layout Fixo</title>
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
   <style>
@@ -31,7 +31,7 @@
 
   <div id="ganttTooltip" class="bg-slate-900 text-white text-xs rounded-xl p-3 shadow-xl border border-slate-700 max-w-xs space-y-1.5"></div>
 
-  <div class="max-w-7xl mx-auto p-4">
+  <div class="max-w-[1600px] mx-auto p-4">
 
     <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-4 shadow-sm">
       <div class="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
@@ -68,9 +68,9 @@
       </div>
     </div>
 
-    <div class="grid grid-cols-1 xl:grid-cols-[340px_1fr] gap-4">
+    <div class="grid grid-cols-[340px_1fr] gap-4 items-start">
 
-      <div class="space-y-4 xl:sticky xl:top-4 h-fit max-h-[calc(100vh-2rem)] overflow-y-auto pr-1">
+      <div class="space-y-4 h-fit pr-1">
         
         <div id="jsonSection" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
           <div class="flex items-center gap-2 mb-3">
@@ -139,6 +139,7 @@
       </div>
 
       <div class="space-y-4">
+        
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm overflow-x-auto">
           <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-2">
             <div class="flex items-center gap-2">
@@ -184,7 +185,8 @@
     let tasks = [];
     let editingTaskId = null; 
     
-    const dataBaseHoje = new Date("2026-05-28"); 
+    // DEFINIÇÃO CORRETA DA DATA ATUAL: 02 DE JUNHO DE 2026
+    const dataBaseHoje = new Date("2026-06-02"); 
 
     const dataInicioExemplo = new Date(dataBaseHoje);
     dataInicioExemplo.setDate(dataBaseHoje.getDate() - 3); 
